@@ -35,6 +35,7 @@ rest-app/
 ├── VERSION                     # 唯一版本号来源，两个平台构建时都读它
 ├── LICENSE                     # MIT
 ├── CODE-SIGNING-POLICY.md      # 签名规则（也是申请免费签名服务要交的材料）
+├── PRIVACY.md                  # 隐私政策（商店提交必填）
 ├── macos/                      # Swift Package + 打包脚本
 │   ├── Package.swift
 │   ├── Sources/Rest/           # 18 个 Swift 文件
@@ -112,6 +113,7 @@ SignPath Foundation 的免费签名申请过一次，被以「公开可见度不
 [windows/README.md](windows/README.md#签名通道)。
 
 签名策略（提供给签名服务的说明）：[CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md)。
+隐私政策（应用不收集任何数据）：[PRIVACY.md](PRIVACY.md)。
 
 ### Code signing
 
