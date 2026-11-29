@@ -43,15 +43,21 @@ Windows 上有三条分发通路，这张目录只服务第三条：
 | 商店名称 | `Rest Break Reminder`（`Rest` 已被占用） |
 | Store ID | `9MXWWBFL9LW8` |
 | Identity/Name | `NullEcho.RestBreakReminder` |
-| Identity/Publisher | `CN=DAE18B74-3399-41C0-67BF-768167048600` |
+| Identity/Publisher | `CN=DAE1BB74-3399-41C0-87BF-768167048600` |
 | PublisherDisplayName | `Null Echo` |
+| Package Family Name | `NullEcho.RestBreakReminder_qkjzwhcdx9e8e` |
 
-换账号或换产品时只改这一个 JSON，脚本不用动。三个值对不上时上传会直接报
-identity mismatch，不会进入人工审核。
+换账号或换产品时只改这一个 JSON，脚本不用动。
 
-**显示名与商店名不一致是故意的**：清单里 `DisplayName="Rest"`。商店保留名是
-`Rest Break Reminder`，包含 `Rest` 这个主词，不构成误导；开始菜单和「应用」列表里
-显示短名更适合，也不会因为名字过长被截断。
+**这三个值必须从「产品标识」页复制，不要手打或从截图抄。** Publisher 里
+`DAE1BB74` 和 `DAE18B74`、`41C0-87BF` 和 `41C0-67BF` 这种差别肉眼几乎看不出来，
+但 PFN 后缀完全由它哈希得出，差一个字符就整包作废。为此 `build-msix.ps1` 会在打包前
+自己算一遍 PFN（用商店声明的 `expectedPfn` 比对），不一致直接中止 —— 这样错误在本地
+就被拦住，不用等上传后才被拒。
+
+**显示名必须等于商店保留名**：`Package/Properties/DisplayName` 填 `Rest Break Reminder`。
+这一项是商店的机械校验，填短名 `Rest` 会直接报「使用了你未保留的显示名称」，
+与人工审核时是否构成"误导"无关。
 
 **版本号**：MSIX 要求四段且末段必须为 0，脚本按 `VERSION` 加 `.0` 生成（`1.1.0` → `1.1.0.0`）。
 每次提交新版本必须严格递增，同版本号不能重复上传。

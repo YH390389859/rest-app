@@ -15,10 +15,16 @@
 C:\Users\nullecho\Desktop\projects\rest-app\windows\dist\Rest-1.1.0-x64.msix
 ```
 
-包内身份已经是 `NullEcho.RestBreakReminder` / `CN=DAE18B74-3399-41C0-67BF-768167048600`，
-与产品标识一致，**正常情况下不会报 identity mismatch**。
+包内身份已经是 `NullEcho.RestBreakReminder` / `CN=DAE1BB74-3399-41C0-87BF-768167048600`，
+PFN 为 `NullEcho.RestBreakReminder_qkjzwhcdx9e8e`，与产品标识一致。
 
-如果报错，九成是版本号问题：商店不允许重复版本号，也不允许比已发布版本低。
+上传后被拒时，对照这三条（都是已经被拒过一次的真实错误）：
+
+| 报错 | 原因 | 修法 |
+|---|---|---|
+| 无效的软件包系列名称 / 发布者名称 | Publisher 抄错（如 `DAE1BB74` 写成 `DAE18B74`） | 从「产品标识」页复制，重打包 |
+| 使用了你未保留的显示名称 | `DisplayName` 填了短名 `Rest` | 必须等于 `Rest Break Reminder` |
+| 版本号已存在或过低 | 同版本号重复上传 | 递增版本号后重打 |
 
 ---
 

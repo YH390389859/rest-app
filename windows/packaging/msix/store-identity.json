@@ -1,12 +1,14 @@
 {
-  "_comment": "Product identity assigned by Partner Center. Change here when switching account or product; build-msix.ps1 reads it and CLI parameters still override.",
+  "_comment": "Product identity assigned by Partner Center. Copy these values from the Product identity page, never retype them by hand. build-msix.ps1 verifies publisher against expectedPfn before packing, and CLI parameters still override.",
 
   "reservedName": "Rest Break Reminder",
   "storeId": "9MXWWBFL9LW8",
 
   "identityName": "NullEcho.RestBreakReminder",
-  "publisher": "CN=DAE18B74-3399-41C0-67BF-768167048600",
+  "publisher": "CN=DAE1BB74-3399-41C0-87BF-768167048600",
   "publisherDisplayName": "Null Echo",
+
+  "expectedPfn": "NullEcho.RestBreakReminder_qkjzwhcdx9e8e",
 
   "storeUrl": "https://apps.microsoft.com/detail/9MXWWBFL9LW8"
 }

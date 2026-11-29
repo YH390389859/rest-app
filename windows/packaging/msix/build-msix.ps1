@@ -19,7 +19,12 @@ param(
     # Pass these explicitly to override (e.g. a throwaway POC identity).
     [string]$IdentityName = '',
     [string]$Publisher = '',
-    [string]$PublisherDisplayName = ''
+    [string]$PublisherDisplayName = '',
+
+    # Package/Properties/DisplayName must match the reserved name character for
+    # character, otherwise the upload is rejected with "uses the display name you
+    # have not reserved". Defaults to reservedName from store-identity.json.
+    [string]$DisplayName = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,10 +87,42 @@ if (-not ($IdentityName -and $Publisher -and $PublisherDisplayName)) {
     if (-not $IdentityName)          { $IdentityName = $ident.identityName }
     if (-not $Publisher)             { $Publisher = $ident.publisher }
     if (-not $PublisherDisplayName)  { $PublisherDisplayName = $ident.publisherDisplayName }
+    if (-not $DisplayName)           { $DisplayName = $ident.reservedName }
 }
-foreach ($pair in @(@('IdentityName', $IdentityName), @('Publisher', $Publisher), @('PublisherDisplayName', $PublisherDisplayName))) {
+foreach ($pair in @(@('IdentityName', $IdentityName), @('Publisher', $Publisher), @('PublisherDisplayName', $PublisherDisplayName), @('DisplayName', $DisplayName))) {
     if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "身份字段 $($pair[0]) 为空" }
 }
+
+# ---- 1b. 自检：Publisher 算出的 PFN 后缀必须与 Partner Center 声明的一致 ----
+# PFN = <Name>_<base32(SHA256(Publisher 的 UTF-16LE 字节, 前 8 字节))>。
+# 这个后缀对 Publisher 字符串极其敏感，差一个字符就完全不同；手工抄写极易出错，
+# 而商店只在上传后才报错。所以这里在打包前先算一遍，把错误拦在本地。
+function Get-PfnSuffix([string]$pub) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([System.Text.Encoding]::Unicode.GetBytes($pub)) } finally { $sha.Dispose() }
+    $alphabet = '0123456789abcdefghjkmnpqrstvwxyz'
+    $buf = 0; $bits = 0; $sb = New-Object System.Text.StringBuilder
+    for ($i = 0; $i -lt 8; $i++) {
+        $buf = ($buf -shl 8) -bor $bytes[$i]; $bits += 8
+        while ($bits -ge 5) {
+            [void]$sb.Append($alphabet[($buf -shr ($bits - 5)) -band 0x1F]); $bits -= 5
+        }
+    }
+    if ($bits -gt 0) { [void]$sb.Append($alphabet[($buf -shl (5 - $bits)) -band 0x1F]) }
+    return $sb.ToString()
+}
+
+$pfn = "$IdentityName`_$(Get-PfnSuffix $Publisher)"
+if ($ident -and $ident.expectedPfn -and $pfn -ne $ident.expectedPfn) {
+    throw @"
+PFN 校验失败，整包作废：
+  算出的 PFN : $pfn
+  商店声明   : $($ident.expectedPfn)
+Publisher 字符串与 Partner Center 不一致。请到「产品标识」页复制，不要手打。
+当前 Publisher: $Publisher
+"@
+}
+Write-Host "PFN 自检通过：$pfn" -ForegroundColor Green
 
 $SourceDir = (Resolve-Path $SourceDir).Path
 $exe = Join-Path $SourceDir 'Rest.exe'
@@ -112,6 +149,7 @@ $manifest = Get-Content (Join-Path $PSScriptRoot 'AppxManifest.xml') -Raw -Encod
 $manifest = $manifest.Replace('__IDENTITY_NAME__', $IdentityName).
                       Replace('__PUBLISHER__', $Publisher).
                       Replace('__PUBLISHER_DISPLAY_NAME__', $PublisherDisplayName).
+                      Replace('__DISPLAY_NAME__', $DisplayName).
                       Replace('__VERSION__', $fourPart)
 # 用 UTF8 无 BOM 写：清单首行是 XML 声明，带 BOM 会让部分校验器报错
 [System.IO.File]::WriteAllText(
