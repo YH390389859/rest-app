@@ -69,6 +69,62 @@ PFN 为 `NullEcho.RestBreakReminder_qkjzwhcdx9e8e`，与产品标识一致。
 
 ## 5. Store 一览
 
+### 5.0 先看「管理 Store 一览语言」这一页
+
+包里 `AppxManifest.xml` 声明了两种资源语言，商店就从包里读出了两个语言：
+
+```xml
+<Resources>
+  <Resource Language="zh-CN" />
+  <Resource Language="en-US" />
+</Resources>
+```
+
+结果就是「软件包中支持的语言」里同时出现 `英语(美国)` 和 `中文(中国)`，并且**每种语言都必须
+有一份完整的 Store 一览**，缺一个提交时验证就过不去。带「未完成」标记的那一行就是还没填的。
+
+操作：点蓝色的语言名 → 进入该语言的 Store 一览 → 填完 → 保存 → 返回列表，
+「未完成」标记消失。两个语言都要做。
+
+> 想让商店只保留中文？那就得改清单只留 `<Resource Language="zh-CN" />`，重新打包
+> （版本号要递增）再上传一次 69 MB。不划算——两份一览加起来就是粘贴两次，留着更好，
+> 英文市场也能搜到。
+
+### 5.1 中文（中国）zh-CN
+
+**描述（中文，可直接粘贴）：**
+
+```
+Rest 是一个真正能让你记得抬头的休息提醒。
+
+按你设定的间隔，它会暂停正在播放的视频、播客或音乐，用一层柔和的倒计时
+遮罩铺满所有显示器，休息结束的那一刻再把播放恢复。遮罩背景取自必应每日
+壁纸——休息时看到的不再是你刚才一直盯着的那扇窗口。
+
+它认识你的显示器。多屏且缩放比例不同（一边 150%、一边 200%）时，每块屏
+各自铺一张尺寸正确的遮罩，而不是一张图被拉变形。长休息与短休息分开设置，
+每 25 分钟休息 5 分钟，和每两小时休息 20 分钟可以同时存在。
+
+所有处理都在本地完成：没有账号、没有统计、没有遥测，唯一的联网请求是下载
+壁纸图片。设置存在你自己设备上的一个文件里。
+
+媒体控制走系统接口（macOS 的 MPNowPlayingInfoCenter、Windows 的系统媒体
+传输控件），凡是向系统报告播放状态的播放器（浏览器、VLC、Spotify、
+Apple Music 以及多数视频应用）都能被暂停和恢复；不向系统报告的播放器不会被干扰。
+```
+
+**功能要点（中文，5 条）：**
+
+```
+• 点一下就开始，之后常驻托盘，不占用桌面
+• 通过系统媒体接口暂停、恢复真正在播放的内容
+• 多显示器各自铺遮罩，正确处理混合缩放比例
+• 短休息与长休息的间隔分开设置
+• 休息背景用必应每日壁纸；除此之外不联网，不收集任何数据
+```
+
+### 5.2 英语（美国）en-US
+
 **描述（英文，可直接粘贴）：**
 
 ```
@@ -94,30 +150,12 @@ Media control works through the system APIs — MPNowPlayingInfoCenter on macOS
 and System Media Transport Controls on Windows — so any player that reports to
 the system (browsers, VLC, Spotify, Apple Music, most video apps) can be paused
 and resumed. Players that do not report to the system are left alone.
+
+Note on language: the interface is currently in Simplified Chinese only. An
+English interface is planned for a later update.
 ```
 
-**描述（中文，添加 zh-CN 语言后粘贴）：**
-
-```
-Rest 是一个真正能让你记得抬头的休息提醒。
-
-按你设定的间隔，它会暂停正在播放的视频、播客或音乐，用一层柔和的倒计时
-遮罩铺满所有显示器，休息结束的那一刻再把播放恢复。遮罩背景取自必应每日
-壁纸——休息时看到的不再是你刚才一直盯着的那扇窗口。
-
-它认识你的显示器。多屏且缩放比例不同（一边 150%、一边 200%）时，每块屏
-各自铺一张尺寸正确的遮罩，而不是一张图被拉变形。长休息与短休息分开设置，
-每 25 分钟休息 5 分钟，和每两小时休息 20 分钟可以同时存在。
-
-所有处理都在本地完成：没有账号、没有统计、没有遥测，唯一的联网请求是下载
-壁纸图片。设置存在你自己设备上的一个文件里。
-
-媒体控制走系统接口（macOS 的 MPNowPlayingInfoCenter、Windows 的系统媒体
-传输控件），凡是向系统报告播放状态的播放器（浏览器、VLC、Spotify、
-Apple Music 以及多数视频应用）都能被暂停和恢复；不向系统报告的播放器不会被干扰。
-```
-
-**功能要点（最多 5 条，英文）：**
+**功能要点（英文，5 条）：**
 
 ```
 • One click to start; runs in the tray and stays out of the way
@@ -127,8 +165,21 @@ Apple Music 以及多数视频应用）都能被暂停和恢复；不向系统�
 • Bing daily wallpaper as the break backdrop; nothing leaves your device
 ```
 
-**截图**：`windows/dist/shots/break.png`（2560×1440）
-**应用图标**：包里已带，商店会自动读取
+那最后一句 `Note on language` 是必须的：英文一览配中文界面，不提前说明就是「描述与
+界面不符」，属于认证常见驳回点，英文用户装完也会给差评。
+
+### 5.3 两份一览共用的其他字段
+
+| 字段 | 填什么 |
+|---|---|
+| 屏幕截图 | `windows/dist/shots/break.png`（2560×1440，合格） |
+| 应用图标 / Store 徽标 | 包里已带，商店自动读取，不用另传 |
+| 版权 | `Copyright (c) 2026 YH390389859` |
+| 许可证条款 | 可留空（MIT 在仓库里） |
+| 「此版本中的新增功能」 | 首发可留空，或写 `首个版本。` |
+
+截图目前只有 `break.png` 一张是合格的：`settings.png` 只有 580×800，低于商店要求的
+1366×768，别传。一张就满足最低要求，要补就重新截——把设置窗口最大化到 1920×1080 再截。
 
 ---
 
