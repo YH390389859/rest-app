@@ -2,7 +2,8 @@
 <!--
   MSIX 包清单。__TOKEN__ 由 build-msix.ps1 替换。
   Identity 的 Name / Publisher 必须与 Partner Center 里「产品标识」给出的值逐字一致，
-  否则上传会被拒（应用商店会分配形如 49123YH390389859.Rest 的 Name 和 CN=<长串> 的 Publisher）。
+  否则上传会被拒。实际值存在同目录的 store-identity.json 里，
+  当前的示例是 Name=NullEcho.RestBreakReminder、Publisher=CN=DAE18B74-...
 -->
 <Package
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -18,7 +19,9 @@
       ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Rest 休息提醒</DisplayName>
+    <!-- 显示名取 "Rest"：商店保留名是 "Rest Break Reminder"，包含该主词，
+         两边不构成误导；长度也适合开始菜单与"应用"列表。 -->
+    <DisplayName>Rest</DisplayName>
     <PublisherDisplayName>__PUBLISHER_DISPLAY_NAME__</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -36,7 +39,7 @@
     <!-- 全信任桌面程序：EntryPoint 固定为 Windows.FullTrustApplication -->
     <Application Id="Rest" Executable="Rest.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-          DisplayName="Rest 休息提醒"
+          DisplayName="Rest"
           Description="定时暂停正在播放的视频、全屏遮罩倒计时，休息结束自动续播。"
           BackgroundColor="transparent"
           Square150x150Logo="Assets\Square150x150Logo.png"
@@ -55,7 +58,7 @@
         <uap5:Extension Category="windows.startupTask"
                         Executable="Rest.exe"
                         EntryPoint="Windows.FullTrustApplication">
-          <uap5:StartupTask TaskId="RestStartup" Enabled="false" DisplayName="Rest 休息提醒" />
+          <uap5:StartupTask TaskId="RestStartup" Enabled="false" DisplayName="Rest" />
         </uap5:Extension>
       </Extensions>
     </Application>

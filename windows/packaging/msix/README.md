@@ -14,14 +14,14 @@ Windows 上有三条分发通路，这张目录只服务第三条：
 ## 用法
 
 ```powershell
-# 本地出包（占位身份，仅供打包自检）
+# 出包（身份自动取自 store-identity.json）
 .\build.ps1 -Configuration Release -NoSign -Msix
 
-# 用真实身份出包（Partner Center 里拿到的值）
+# 换账号 / 打一个哑身份自检时，命令行覆盖
 .\build.ps1 -NoSign -Msix `
-    -MsixIdentityName '49123YH390389859.Rest' `
+    -MsixIdentityName 'Someone Else.Rest' `
     -MsixPublisher 'CN=8B4C1F2A-...' `
-    -MsixPublisherDisplayName 'yanghui'
+    -MsixPublisherDisplayName 'Someone'
 ```
 
 单独调用打包脚本（不再跑 dotnet publish）：
@@ -33,18 +33,28 @@ Windows 上有三条分发通路，这张目录只服务第三条：
 `makeappx.exe` 优先用本机 Windows SDK；没装就从 NuGet 的
 `Microsoft.Windows.SDK.BuildTools` 里取（脚本会自动还原），无需装整个 SDK。
 
-## 包身份必须换
+## 包身份
 
-`Identity Name` 和 `Publisher` 不是自己起的名字，是 Partner Center 分配的：
+`Identity Name` 和 `Publisher` 不是自己起的名字，是 Partner Center 分配的，值存在
+[`store-identity.json`](store-identity.json)，出包时自动读取。当前产品：
 
-1. 在 Partner Center「应用和游戏」→ 新建产品 → 预留名称 `Rest`
-2. 进入产品的「产品标识」（Product identity）页，抄下三样：
-   - `Package/Identity/Name`（形如 `49123YH390389859.Rest`）
-   - `Package/Identity/Publisher`（形如 `CN=8B4C…`，一长串）
-   - `Package/Properties/PublisherDisplayName`
-3. 用上面三个值重新出包，再上传 `.msix`
+| 项 | 值 |
+|---|---|
+| 商店名称 | `Rest Break Reminder`（`Rest` 已被占用） |
+| Store ID | `9MXWWBFL9LW8` |
+| Identity/Name | `NullEcho.RestBreakReminder` |
+| Identity/Publisher | `CN=DAE18B74-3399-41C0-67BF-768167048600` |
+| PublisherDisplayName | `Null Echo` |
 
-值对不上时上传会直接报 identity mismatch，不会进入人工审核。
+换账号或换产品时只改这一个 JSON，脚本不用动。三个值对不上时上传会直接报
+identity mismatch，不会进入人工审核。
+
+**显示名与商店名不一致是故意的**：清单里 `DisplayName="Rest"`。商店保留名是
+`Rest Break Reminder`，包含 `Rest` 这个主词，不构成误导；开始菜单和「应用」列表里
+显示短名更适合，也不会因为名字过长被截断。
+
+**版本号**：MSIX 要求四段且末段必须为 0，脚本按 `VERSION` 加 `.0` 生成（`1.1.0` → `1.1.0.0`）。
+每次提交新版本必须严格递增，同版本号不能重复上传。
 
 ## 打包身份下行为差异
 
@@ -78,17 +88,19 @@ Windows 上有三条分发通路，这张目录只服务第三条：
 
 ## 上架前检查清单
 
-- [ ] Partner Center 账号（个人账号零注册费，需身份证 + 自拍核验）
-- [ ] 预留名称 `Rest`，抄下三个 identity 字段
-- [ ] 隐私政策 URL（商店要求，应用不收集数据也要写清楚）
-- [ ] 商店截图（至少 1 张 1366×768 以上）
+- [x] Partner Center 账号（个人账号零注册费，需身份证 + 自拍核验）
+- [x] 预留名称（`Rest` 被占 → `Rest Break Reminder`），抄下三个 identity 字段
+- [x] 隐私政策 URL —— [PRIVACY.md](../../../PRIVACY.md)
+- [x] 商店截图 —— `dist/shots/break.png`（2560×1440）
 - [ ] 年龄分级问卷
-- [ ] `vars.BUILD_MSIX=true` + `MSIX_IDENTITY_NAME` / `MSIX_PUBLISHER` /
-      `MSIX_PUBLISHER_DISPLAY_NAME` 三个仓库变量
+- [ ] 应用商店列表文案（描述、功能要点、系统要求）
 - [ ] 提交后等认证（通常 1–3 个工作日）
 
 ## CI
 
 默认不跑。打开仓库变量 `BUILD_MSIX=true` 后，`windows` job 会在便携包之后
 出 msix 并上传为 `msix-store-package` 工件；该工件**不进** GitHub Release，
-因为里面是占位身份、未签名，用户下载了也装不上。
+因为它是未签名包，用户从 Release 下载了也装不上，只有通过商店分发才有意义。
+
+身份不需要再配置三个仓库变量——CI 直接读仓库里的 `store-identity.json`；
+只有想用另一套身份时才设 `MSIX_IDENTITY_NAME` / `MSIX_PUBLISHER` / `MSIX_PUBLISHER_DISPLAY_NAME` 覆盖。

@@ -47,11 +47,11 @@ param(
     [switch]$NoSign,
     [string]$Version = '',
 
-    # MSIX 包身份。上架前必须换成 Partner Center「产品标识」里的真实值，
-    # 默认值只够本地打包自检用，装不上也传不上去。
-    [string]$MsixIdentityName = 'RestPOC',
-    [string]$MsixPublisher = 'CN=Rest POC',
-    [string]$MsixPublisherDisplayName = 'yanghui'
+    # MSIX 包身份。留空 = 用 packaging/msix/store-identity.json 里的商店身份；
+    # 传值则覆盖（换账号、或者想打一个本地自检用的哑身份时）。
+    [string]$MsixIdentityName = '',
+    [string]$MsixPublisher = '',
+    [string]$MsixPublisherDisplayName = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -255,13 +255,18 @@ if ($Zip) {
 # 否则商店里的安装包内层 exe 还是未签名的那份
 if ($Msix) {
     Write-Host "== 打 MSIX（应用商店）==" -ForegroundColor Cyan
-    & (Join-Path $root 'packaging/msix/build-msix.ps1') `
-        -SourceDir $outDir `
-        -OutFile (Join-Path $distDir "Rest-$Version-x64.msix") `
-        -Version $Version `
-        -IdentityName $MsixIdentityName `
-        -Publisher $MsixPublisher `
-        -PublisherDisplayName $MsixPublisherDisplayName
+    # 身份默认由 build-msix.ps1 从 packaging/msix/store-identity.json 读取；
+    # 只有显式传值时才覆盖，避免这里的空默认把 JSON 里的真实身份冲掉。
+    $msixArgs = @{
+        SourceDir = $outDir
+        OutFile   = (Join-Path $distDir "Rest-$Version-x64.msix")
+        Version   = $Version
+    }
+    if ($MsixIdentityName)         { $msixArgs.IdentityName = $MsixIdentityName }
+    if ($MsixPublisher)            { $msixArgs.Publisher = $MsixPublisher }
+    if ($MsixPublisherDisplayName) { $msixArgs.PublisherDisplayName = $MsixPublisherDisplayName }
+
+    & (Join-Path $root 'packaging/msix/build-msix.ps1') @msixArgs
     if ($LASTEXITCODE -ne 0) { throw "MSIX 打包失败" }
 }
 

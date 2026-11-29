@@ -14,11 +14,12 @@ param(
     # 1.1.0 -> 1.1.0.0 (MSIX wants four numeric parts)
     [string]$Version = '1.1.0',
 
-    # Placeholders that only work for local loose-file registration. For a real
-    # submission these three come from Partner Center > Product identity.
-    [string]$IdentityName = 'RestPOC',
-    [string]$Publisher = 'CN=Rest POC',
-    [string]$PublisherDisplayName = 'yanghui'
+    # Real values come from Partner Center > Product identity and live in
+    # store-identity.json, so switching account means editing one JSON file.
+    # Pass these explicitly to override (e.g. a throwaway POC identity).
+    [string]$IdentityName = '',
+    [string]$Publisher = '',
+    [string]$PublisherDisplayName = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,6 +71,22 @@ function Resolve-Tool([string]$Name) {
 }
 
 # ---- 1. 校验输入 ----
+# 身份默认取 store-identity.json：这三个值必须与 Partner Center「产品标识」逐字一致，
+# 打错了上传阶段会直接拒（报 identity mismatch），所以不放在命令行里手工敲。
+$identityFile = Join-Path $PSScriptRoot 'store-identity.json'
+if (-not ($IdentityName -and $Publisher -and $PublisherDisplayName)) {
+    if (-not (Test-Path $identityFile)) {
+        throw "缺少 store-identity.json，也没有用参数指定身份。到 Partner Center「产品标识」页抄三个值。"
+    }
+    $ident = Get-Content $identityFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (-not $IdentityName)          { $IdentityName = $ident.identityName }
+    if (-not $Publisher)             { $Publisher = $ident.publisher }
+    if (-not $PublisherDisplayName)  { $PublisherDisplayName = $ident.publisherDisplayName }
+}
+foreach ($pair in @(@('IdentityName', $IdentityName), @('Publisher', $Publisher), @('PublisherDisplayName', $PublisherDisplayName))) {
+    if ([string]::IsNullOrWhiteSpace($pair[1])) { throw "身份字段 $($pair[0]) 为空" }
+}
+
 $SourceDir = (Resolve-Path $SourceDir).Path
 $exe = Join-Path $SourceDir 'Rest.exe'
 if (-not (Test-Path $exe)) { throw "发布目录里没有 Rest.exe：$SourceDir（先跑 build.ps1）" }
@@ -122,5 +139,9 @@ if ($LASTEXITCODE -ne 0) { throw "makeappx 失败，退出码 $LASTEXITCODE" }
 $msix = Get-Item $OutFile
 Write-Host ("产物：{0}  {1:N1} MB" -f $msix.FullName, ($msix.Length / 1MB)) -ForegroundColor Green
 Write-Host ""
-Write-Host "身份：Name=$IdentityName  Publisher=$Publisher  Version=$fourPart"
-Write-Host "上架前必须换成 Partner Center「产品标识」里的真实值。"
+Write-Host "身份：Name=$IdentityName"
+Write-Host "      Publisher=$Publisher"
+Write-Host "      PublisherDisplayName=$PublisherDisplayName  Version=$fourPart"
+if ($ident -and $ident.storeId) { Write-Host "Store ID：$($ident.storeId)" }
+Write-Host ""
+Write-Host "包保持未签名。商店认证通过后会用自己的证书重签，提交时不需要任何本地证书。"
