@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX 包清单。__TOKEN__ 由 build-msix.ps1 替换。
+  Identity 的 Name / Publisher 必须与 Partner Center 里「产品标识」给出的值逐字一致，
+  否则上传会被拒（应用商店会分配形如 49123YH390389859.Rest 的 Name 和 CN=<长串> 的 Publisher）。
+-->
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap uap5 rescap">
+
+  <Identity
+      Name="__IDENTITY_NAME__"
+      Publisher="__PUBLISHER__"
+      Version="__VERSION__"
+      ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Rest 休息提醒</DisplayName>
+    <PublisherDisplayName>__PUBLISHER_DISPLAY_NAME__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="zh-CN" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <!-- 全信任桌面程序：EntryPoint 固定为 Windows.FullTrustApplication -->
+    <Application Id="Rest" Executable="Rest.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+          DisplayName="Rest 休息提醒"
+          Description="定时暂停正在播放的视频、全屏遮罩倒计时，休息结束自动续播。"
+          BackgroundColor="transparent"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+            Wide310x150Logo="Assets\Wide310x150Logo.png"
+            Square71x71Logo="Assets\Square71x71Logo.png"
+            Square310x310Logo="Assets\Square310x310Logo.png" />
+      </uap:VisualElements>
+
+      <Extensions>
+        <!--
+          打包身份下不能写 HKCU\...\Run，开机自启只能走 StartupTask。
+          Enabled="false" 表示默认不开，由应用内调用 RequestEnableAsync 让用户确认。
+        -->
+        <uap5:Extension Category="windows.startupTask"
+                        Executable="Rest.exe"
+                        EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="RestStartup" Enabled="false" DisplayName="Rest 休息提醒" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- 桌面程序（WPF/ WinForms）必需 -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

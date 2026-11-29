@@ -19,6 +19,9 @@ public partial class App : Application
     private Mutex? _singleInstanceMutex;
     private DispatcherTimer? _tickTimer;
 
+    /// <summary>回写自启真实状态时防止 PropertyChanged 自激。</summary>
+    private bool _syncingAutostart;
+
     private JsonSettingsStore _store = null!;
     private RestSettings _settings = null!;
     private MediaService _media = null!;
@@ -118,17 +121,25 @@ public partial class App : Application
 
         _planner.StateChanged += () => _tray.Refresh();
 
-        // 开机自启勾选状态以注册表为准（重装 / 手动删除注册表项后要能反映真实情况）
-        if (_settings.LaunchAtLogin != AutostartService.IsEnabled())
+        // 开机自启勾选状态以系统为准（重装 / 手动删注册表项 / 在任务管理器里禁用启动项后
+        // 都要能反映真实情况）。未打包读 Run 键，打包身份读 StartupTask。
+        var autoStart = await AutostartService.IsEnabledAsync();
+        if (_settings.LaunchAtLogin != autoStart)
         {
-            _settings.LaunchAtLogin = AutostartService.IsEnabled();
+            _settings.LaunchAtLogin = autoStart;
         }
-        _settings.PropertyChanged += (_, e) =>
+        _settings.PropertyChanged += async (_, e) =>
         {
-            if (e.PropertyName != nameof(RestSettings.LaunchAtLogin)) return;
-            if (!AutostartService.SetEnabled(_settings.LaunchAtLogin))
+            if (e.PropertyName != nameof(RestSettings.LaunchAtLogin) || _syncingAutostart) return;
+
+            if (!await AutostartService.SetEnabledAsync(_settings.LaunchAtLogin))
             {
-                ConsoleBridge.Log("Rest: 写注册表失败，开机自启没生效");
+                ConsoleBridge.Log("Rest: 开机自启没生效（可能被组策略或用户在任务管理器里禁用）");
+                // 把勾选状态拨回真实值，避免界面撒谎。置位期间忽略自身触发的事件，
+                // 否则「设置失败 → 回写 → 又触发设置」会转成死循环。
+                _syncingAutostart = true;
+                try { _settings.LaunchAtLogin = await AutostartService.IsEnabledAsync(); }
+                finally { _syncingAutostart = false; }
             }
         };
 

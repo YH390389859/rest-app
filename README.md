@@ -96,30 +96,32 @@ CI（`.github/workflows/build.yml`）的三个 job：
 | 平台 | 现在 | 用户侧表现 | 彻底解决 |
 | --- | --- | --- | --- |
 | macOS | 本地自签名证书（CI 用 `SIGNING_P12` secret，没有则 ad-hoc） | 首次打开需在「隐私与安全性」放行；TCC 授权不再随编译失效 | Apple Developer ID + 公证 |
-| Windows | 准备接入 SignPath Foundation（开源免费）；也可用 `WINDOWS_SIGN_PFX_BASE64` 走自己的证书 | 未签状态：SmartScreen 提示，SAC 开启时直接拦截（**安装器也一样被拦**） | 受信任 CA 的代码签名证书 |
+| Windows | 未签名。三条候选通道在推进：微软商店（MSIX，微软代签）、受信任 CA 证书、再申请 SignPath | SmartScreen 提示；SAC 开启时直接拦截（**安装器也一样被拦**） | 微软商店分发 或 受信任 CA 证书 |
 
 SAC（智能应用控制）拦的是 PE 镜像加载，和有没有安装器无关：本机（SAC=Enforce）实测运行未签名的
 `setup.exe` 会直接报「应用程序控制策略已阻止此文件」。所以「做个安装器」只解决了安装体验，
-没解决拦截；那条只能靠受信任证书。
+没解决拦截；那条只能靠受信任证书，或者绕开证书——走**微软商店**，包由微软重签。
 
-**免费的路子是有的**：SAC 认的是「证书是否来自微软受信任根计划内的 CA」，不看下载量，
-所以开源项目可以申请 [SignPath Foundation](https://signpath.org/) 的免费签名（Sectigo 签发），
-签一次就过。仓库已经按这个模型把 CI 和打包脚本改好了，审核下来填 3 个变量 + 1 个 secret 即可；
-细节和「卸载器同样要签，否则能装不能卸」这条坑见 [windows/README.md](windows/README.md#签名通道)。
+**免费且确定能过 SAC 的只有商店这条路**：个人开发者账号零注册费，
+提交 MSIX 后微软用自己的证书重签，SAC 对商店分发的应用放行。代价是应用要转成打包身份
+（自启改 `StartupTask`）、过认证，改版也要审核。打包脚本已经就位，见
+[windows/packaging/msix](windows/packaging/msix/README.md)。
+
+SignPath Foundation 的免费签名申请过一次，被以「公开可见度不足」为由拒绝（该项目 0 star），
+等仓库有真实用户量后可以再交一次；「卸载器同样要签，否则能装不能卸」这条坑见
+[windows/README.md](windows/README.md#签名通道)。
 
 签名策略（提供给签名服务的说明）：[CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md)。
 
 ### Code signing
 
-Windows 发行版通过 [SignPath Foundation](https://signpath.org/) 提供的**免费代码签名服务**签名
-（申请审核中）。证书签发给 SignPath Foundation，私钥保存在其 HSM 中，本仓库与 CI 都不接触私钥，
-用户看到的发布者为 `SignPath Foundation`。构建只在 GitHub 托管的 runner 上、从本仓库对应 tag 的
-提交产出，每次签名请求由仓库所有者人工批准。
+Windows 发行版目前**未签名**，正在迁移到 Microsoft Store 分发：商店包由微软在认证通过后
+重新签名，用户看到的发布者为 Microsoft Store，构建仍只由 GitHub 托管的 runner 从本仓库
+对应 tag 的提交产出。
 
-> Rest's Windows releases are signed using the free code signing service provided by
-> SignPath Foundation. The certificate is issued to SignPath Foundation and its private
-> key never leaves their HSM; builds are produced only by GitHub-hosted runners from
-> this repository.
+> Rest's Windows builds are currently unsigned. Distribution is moving to the
+> Microsoft Store, where packages are re-signed by Microsoft after certification;
+> builds are produced only by GitHub-hosted runners from this repository.
 
 不收集任何用户数据；唯一的对外请求是下载必应每日壁纸图片，不上传任何信息。
 

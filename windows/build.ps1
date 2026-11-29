@@ -8,6 +8,7 @@
       -Test                    先跑核心逻辑单元测试
       -Zip                     打出 dist/Rest-<版本>-win-x64-portable.zip（免安装）
       -Installer               打出 dist/Rest-<版本>-win-x64-setup.exe（需要 Inno Setup 6）
+      -Msix                    打出 dist/Rest-<版本>-x64.msix（应用商店用，未签名）
       -SignUninstaller         让安装器内嵌已签名的卸载器（要求 dist\unins 下待签样本已签好）
       -SignStub                只产出待签名卸载器样本 dist\unins\uninst-*.e32 然后退出
       -SelfTest                构建后跑一次无界面自检（会打印到当前控制台）
@@ -37,13 +38,20 @@ param(
     [switch]$Test,
     [switch]$Zip,
     [switch]$Installer,
+    [switch]$Msix,
     [switch]$SignUninstaller,
     [switch]$SignStub,
     [switch]$SelfTest,
     [switch]$Preview,
     [switch]$NoPublish,
     [switch]$NoSign,
-    [string]$Version = ''
+    [string]$Version = '',
+
+    # MSIX 包身份。上架前必须换成 Partner Center「产品标识」里的真实值，
+    # 默认值只够本地打包自检用，装不上也传不上去。
+    [string]$MsixIdentityName = 'RestPOC',
+    [string]$MsixPublisher = 'CN=Rest POC',
+    [string]$MsixPublisherDisplayName = 'yanghui'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -241,6 +249,20 @@ if ($Zip) {
         Compress-Archive -Path (Join-Path $outDir '*') -DestinationPath $zipPath
     }
     Write-Host "便携包：$zipPath（$([math]::Round((Get-Item $zipPath).Length / 1MB, 1)) MB）" -ForegroundColor Green
+}
+
+# MSIX 放在最后：它把 Rest.exe 打进去，必须等签名回填之后才能收包，
+# 否则商店里的安装包内层 exe 还是未签名的那份
+if ($Msix) {
+    Write-Host "== 打 MSIX（应用商店）==" -ForegroundColor Cyan
+    & (Join-Path $root 'packaging/msix/build-msix.ps1') `
+        -SourceDir $outDir `
+        -OutFile (Join-Path $distDir "Rest-$Version-x64.msix") `
+        -Version $Version `
+        -IdentityName $MsixIdentityName `
+        -Publisher $MsixPublisher `
+        -PublisherDisplayName $MsixPublisherDisplayName
+    if ($LASTEXITCODE -ne 0) { throw "MSIX 打包失败" }
 }
 
 if ($SelfTest) {

@@ -382,6 +382,39 @@ jobs:
         shell: pwsh
         run: .\build.ps1 -NoPublish -NoSign -Zip -Version $env:VERSION
 
+      # ── MSIX（应用商店通道）────────────────────────────────────────
+      # 默认关闭，用仓库变量 BUILD_MSIX=true 打开。理由有两个：
+      #   1. 包身份要用 Partner Center 分配的 Name/Publisher，本地占位值传上去必被拒
+      #   2. 商店包由微软重签，本身不该出现在 GitHub Release 里
+      #      否则用户会下载一个「装不上」的 msix
+      - name: 打包 MSIX
+        if: vars.BUILD_MSIX == 'true'
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $p = @{ NoPublish = $true; NoSign = $true; Msix = $true; Version = $env:VERSION }
+          if ($env:MSIX_IDENTITY_NAME)          { $p.MsixIdentityName = $env:MSIX_IDENTITY_NAME }
+          if ($env:MSIX_PUBLISHER)              { $p.MsixPublisher = $env:MSIX_PUBLISHER }
+          if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $p.MsixPublisherDisplayName = $env:MSIX_PUBLISHER_DISPLAY_NAME }
+          & .\build.ps1 @p
+
+          $msix = Get-ChildItem dist/Rest-*-x64.msix -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $msix) { throw "没有生成 msix" }
+          # 空壳包通常只有几 MB，低于 30 MB 说明 Rest.exe 或运行时没打进去
+          if ($msix.Length -lt 30MB) { throw "msix 体积异常：$([math]::Round($msix.Length/1MB,1)) MB" }
+          Write-Host "MSIX: $($msix.Name) $([math]::Round($msix.Length/1MB,1)) MB"
+
+      - uses: actions/upload-artifact@v7
+        if: vars.BUILD_MSIX == 'true'
+        with:
+          name: msix-store-package
+          path: windows/dist/Rest-*-x64.msix
+          if-no-files-found: error
+          retention-days: 7
+
       - name: 产物断言
         shell: pwsh
         run: |
@@ -470,6 +503,9 @@ jobs:
       - name: 汇总两个平台的产物
         uses: actions/download-artifact@v4
         with:
+          # 只取两个平台的正式产物。msix-store-package 故意排除在外：
+          # 那个包带的是占位身份、由微软重签，不该出现在 Release 里。
+          pattern: Rest-*
           path: dist
           merge-multiple: true
 

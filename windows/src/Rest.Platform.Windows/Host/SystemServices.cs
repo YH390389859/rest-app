@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Windows.ApplicationModel;
 
 namespace Rest.Platform.Windows.Host;
 
@@ -35,15 +36,72 @@ public static class IdleMonitor
 }
 
 /// <summary>
-/// 开机自启。macOS 用 <c>SMAppService</c>，Windows 就是当前用户的 Run 键 ——
-/// 不需要管理员权限，也不需要往启动文件夹丢快捷方式。
+/// 开机自启。两种身份两套机制，判断错一次就是静默失效：
+///   * 未打包（GitHub 便携包 / Inno 安装）→ HKCU\...\Run，不需要管理员权限
+///   * 打包（MSIX / 应用商店）→ <c>StartupTask</c> 声明式启动任务。
+///     打包进程写 Run 键会被重定向进包容器，重启后不会执行，所以不能沿用注册表。
 /// </summary>
 public static class AutostartService
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "Rest";
 
-    public static bool IsEnabled()
+    /// <summary>必须与 AppxManifest.xml 里 uap5:StartupTask 的 TaskId 一致。</summary>
+    public const string StartupTaskId = "RestStartup";
+
+    public static async Task<bool> IsEnabledAsync()
+    {
+        if (!PackageIdentity.IsPackaged) return RegistryIsEnabled();
+
+        try
+        {
+            var task = await StartupTask.GetAsync(StartupTaskId);
+            return IsOn(task.State);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Rest: 读取启动任务失败 {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>返回值表示最终是否生效（注册表可能被组策略拦掉，任务可能被用户禁掉）。</summary>
+    public static async Task<bool> SetEnabledAsync(bool enabled)
+    {
+        if (!PackageIdentity.IsPackaged) return RegistrySetEnabled(enabled);
+
+        try
+        {
+            var task = await StartupTask.GetAsync(StartupTaskId);
+
+            if (!enabled)
+            {
+                task.Disable();
+                return true;
+            }
+
+            if (IsOn(task.State)) return true;
+
+            // 用户曾在「任务管理器 → 启动」里手动禁用过，系统不允许程序自己改回来，
+            // RequestEnableAsync 会原样返回 DisabledByUser，只能让用户去设置里开。
+            var result = await task.RequestEnableAsync();
+            if (!IsOn(result))
+            {
+                Debug.WriteLine($"Rest: 启动任务未能启用，状态 {result}");
+            }
+            return IsOn(result);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Rest: 设置开机自启失败 {ex.Message}");
+            return false;
+        }
+    }
+
+    private static bool IsOn(StartupTaskState state)
+        => state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+
+    private static bool RegistryIsEnabled()
     {
         try
         {
@@ -56,8 +114,7 @@ public static class AutostartService
         }
     }
 
-    /// <summary>返回值表示最终是否生效（写注册表可能被组策略拦掉）。</summary>
-    public static bool SetEnabled(bool enabled)
+    private static bool RegistrySetEnabled(bool enabled)
     {
         try
         {
