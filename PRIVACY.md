@@ -24,8 +24,11 @@ Rest does not collect, transmit, or sell any personal data.
 
 Because no data is collected, there is nothing to request, correct, or delete on our side.
 
+**Developer / data controller:** an individual developer distributing this app under the
+name "Null Echo". Contact: <yh390389859@gmail.com>.
+
 Questions about this policy: open an issue at
-<https://github.com/YH390389859/rest-app/issues>.
+<https://github.com/YH390389859/rest-app/issues>, or email the address above.
 
 ## 中文
 
@@ -46,4 +49,7 @@ Rest 不收集、不上传、不出售任何个人数据。
 
 由于不收集任何数据，也就不存在需要查询、更正或删除的内容。
 
-相关问题请到 <https://github.com/YH390389859/rest-app/issues> 提出。
+**开发者 / 数据控制者：** 以「Null Echo」名义发布本应用的个人开发者。联系方式：
+<yh390389859@gmail.com>。
+
+相关问题请到 <https://github.com/YH390389859/rest-app/issues> 提出，或发邮件到上面的地址。
