@@ -134,31 +134,66 @@ Apple Music 以及多数视频应用）都能被暂停和恢复；不向系统�
 
 ## 6. 提交选项
 
-**为什么需要 `runFullTrust`（会要求填写，英文）：**
+### 为什么需要 `runFullTrust`（必填，英文）
+
+上传时会出警告「The following restricted capabilities require approval」。这是**预期内的**，
+不是错误：商店免费榜里绝大多数打包桌面应用都声明了它，没有它包根本装不上。
+必须在下面这栏解释，认证人员据此审批。
 
 ```
-Rest is a WPF desktop application that needs full-trust access for three
-things: it must read the system media session (System Media Transport
-Controls) to pause and resume whatever is playing, it must create borderless
-topmost windows covering every monitor with per-monitor DPI awareness, and it
-must start itself at login through a StartupTask. None of these are possible in
-an app container. The app does not download or execute code, does not install
-drivers, and writes only its own settings file.
+Rest is a WPF desktop application packaged as MSIX. It declares runFullTrust
+because a full-trust desktop process cannot run inside an app container, and the
+three things this app does all require APIs that are unavailable there:
+
+1. It reads and controls the system media session (System Media Transport
+   Controls) so it can pause whatever is currently playing and resume it when
+   the break ends. This is the core feature.
+2. It creates borderless always-on-top windows on every monitor with
+   per-monitor DPI awareness, and uses GetLastInputInfo to detect that the user
+   is away so it can skip a break instead of covering an empty desktop.
+3. It registers a StartupTask so the user can choose to have it start at login.
+
+The app does not download or execute code, does not install drivers or services,
+does not request elevation (it installs per user under %LOCALAPPDATA%), and
+writes only its own settings file inside its package data folder. It collects no
+user data.
 ```
+
+### 认证测试备注（Notes for certification，英文，务必填）
+
+认证人员拿到的是一个中文界面、启动后只有托盘图标的程序。不写这段，很容易被判「打开后
+看不到功能」。
+
+```
+No account or sign-in is required.
+
+How to see the main feature immediately:
+1. Launch the app. On first run a Settings window opens automatically. If the app
+   has already been configured, double-click the tray icon in the notification
+   area to reopen it.
+2. At the bottom of the Settings window, click the button labelled
+   "预览休息界面" (Preview break). A countdown overlay appears within a second.
+3. The overlay has a "跳过" (Skip) button that dismisses it early, and a
+   "延后 N 分钟" (Postpone) button that postpones the break.
+
+Things worth knowing while testing:
+- The user interface is in Simplified Chinese only. The two buttons above are the
+  only ones needed to evaluate the app.
+- When no media is playing there is nothing to pause and the break runs normally.
+  To observe pause/resume, start a video in a browser or a media player first,
+  then trigger the preview.
+- The only network request is downloading the daily wallpaper image from
+  bing.com. When offline the overlay falls back to a plain backdrop and
+  everything else behaves the same.
+- The overlay is borderless and topmost by design; it is supposed to cover the
+  desktop for the duration of the break. That is not a modal error state.
+- Launch at login is off by default and can only be enabled by the user from
+  inside the app.
+```
+
+### 其他
 
 - 认证测试账号：**不需要**（应用无需登录）
-- 备注给认证人员（Notes for certification，英文，建议填）：
-
-```
-No sign-in is required. To see the break overlay without waiting for the
-configured interval, open Settings and use the "Preview break" action, or start
-the app with --preview. Media pause/resume can be observed by playing a video
-in a browser and waiting for the break to begin.
-
-The app has no network features other than downloading the daily wallpaper
-image from bing.com. If the certification machine is offline, the overlay falls
-back to a plain backdrop and everything else works normally.
-```
 
 ---
 
@@ -167,6 +202,23 @@ back to a plain backdrop and everything else works normally.
 1. 状态变成「认证中」，通常 **1–3 个工作日**
 2. 通过后点「发布」，商店才会真正上架（认证通过 ≠ 已上架）
 3. 认证失败会给出具体条目，按条目改完重新提交即可，不影响下次
+
+### 如果 `runFullTrust` 被拒
+
+报告里会写明理由（常见是"未说明用途"或"说明与实际行为不符"）。处理顺序：
+
+1. **不要删掉这个能力** —— 删了包能通过校验但装上打不开，等于白做
+2. 按报告指出的点补充说明后重新提交，说明要落到具体 API 和具体用户可见行为上，
+   而不是"这是桌面应用所以需要"
+3. 仍然被拒可以在 Partner Center 提支持工单申诉，附上这段说明和仓库链接
+
+首次批准后，后续更新一般不需要再次申请，除非声明了新的受限能力。
+
+### 语言一致性
+
+应用界面目前**只有简体中文**，所以 Store 一览里主语言用 `zh-CN`，不要把英文页面做成
+"看起来支持英文"的样子——描述与界面不符是认证常见驳回点。英文页面可以保留，但描述里
+应说明界面语言。
 
 ## 版本号提醒
 
