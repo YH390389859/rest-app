@@ -4,6 +4,7 @@ import AppKit
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     var onPreview: () -> Void = {}
+    var onReset: () -> Void = {}
 
     @State private var mediaAccessTrusted = PerAppMediaControl.accessibilityTrusted
     @State private var mediaAuthHint: String?
@@ -46,14 +47,10 @@ struct SettingsView: View {
             Section {
                 Toggle("启用「小憩」", isOn: $settings.microEnabled)
                 LabeledContent("持续时间") {
-                    Stepper(value: $settings.microBreakSeconds, in: 5...300, step: 5) {
-                        Text("\(Int(settings.microBreakSeconds)) 秒").monospacedDigit()
-                    }
+                    NumberField(value: $settings.microBreakSeconds, range: 5...300, step: 5, unit: "秒")
                 }
                 LabeledContent("每") {
-                    Stepper(value: $settings.microBreakEveryMinutes, in: 1...120, step: 1) {
-                        Text("\(Int(settings.microBreakEveryMinutes)) 分钟").monospacedDigit()
-                    }
+                    NumberField(value: $settings.microBreakEveryMinutes, range: 1...120, step: 1, unit: "分钟")
                 }
                 Toggle("允许延后小憩", isOn: $settings.microAllowPostpone)
                     .disabled(!settings.microEnabled || settings.microStrictMode)
@@ -70,15 +67,12 @@ struct SettingsView: View {
             Section {
                 Toggle("启用「休息」", isOn: $settings.longEnabled)
                 LabeledContent("持续时间") {
-                    Stepper(value: $settings.longBreakMinutes, in: 1...60, step: 1) {
-                        Text("\(Int(settings.longBreakMinutes)) 分钟").monospacedDigit()
-                    }
+                    NumberField(value: $settings.longBreakMinutes, range: 1...60, step: 1, unit: "分钟")
                 }
                 LabeledContent("每") {
-                    Stepper(value: $settings.microsBeforeLong, in: 1...12, step: 1) {
-                        Text("\(Int(settings.microsBeforeLong)) 次小憩（约每 \(Int(settings.longCycleMinutes)) 分钟）")
-                            .monospacedDigit()
-                    }
+                    NumberField(value: $settings.microsBeforeLong,
+                                range: 1...12, step: 1, unit: "次小憩",
+                                note: "（约每 \(Int(settings.longCycleMinutes)) 分钟）")
                 }
                 Toggle("允许延后休息", isOn: $settings.longAllowPostpone)
                     .disabled(!settings.longEnabled || settings.longStrictMode)
@@ -94,9 +88,7 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("延后时长") {
-                    Stepper(value: $settings.postponeMinutes, in: 1...30, step: 1) {
-                        Text("\(Int(settings.postponeMinutes)) 分钟").monospacedDigit()
-                    }
+                    NumberField(value: $settings.postponeMinutes, range: 1...30, step: 1, unit: "分钟")
                 }
             } header: {
                 Text("延后")
@@ -181,6 +173,8 @@ struct SettingsView: View {
             Section {
                 HStack {
                     Button("预览休息界面") { onPreview() }
+                    Button("重新计时") { onReset() }
+                        .help("把这一轮清零，从现在重新开始计时")
                     Spacer()
                     Button("打开辅助功能设置") { PerAppMediaControl.openAccessibilitySettings() }
                 }
@@ -200,16 +194,20 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let settings: AppSettings
     private var window: NSWindow?
     private let onPreview: () -> Void
+    private let onReset: () -> Void
 
-    init(settings: AppSettings, onPreview: @escaping () -> Void) {
+    init(settings: AppSettings, onPreview: @escaping () -> Void, onReset: @escaping () -> Void) {
         self.settings = settings
         self.onPreview = onPreview
+        self.onReset = onReset
         super.init()
     }
 
     func show() {
         if window == nil {
-            let hosting = NSHostingView(rootView: SettingsView(settings: settings, onPreview: onPreview))
+            let hosting = NSHostingView(rootView: SettingsView(settings: settings,
+                                                               onPreview: onPreview,
+                                                               onReset: onReset))
             let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 780),
                                styleMask: [.titled, .closable, .miniaturizable],
                                backing: .buffered,

@@ -94,6 +94,14 @@ final class BreakCoordinator {
         scheduler.startBreakNow()
     }
 
+    /// 重置计时：正在休息就先收起遮罩，然后把这一轮清零、从完整工时重新开始。
+    /// 严格模式下「跳过」被禁用，但重置不受这个限制 —— 它不算跳过某一次休息。
+    func resetCycle() {
+        isPreview = false
+        windowController.dismiss()
+        scheduler.resetCycle()
+    }
+
     // MARK: 休息开始
 
     private func handleBreakStart(kind: BreakKind, duration: TimeInterval) {

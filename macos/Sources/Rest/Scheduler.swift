@@ -66,6 +66,17 @@ final class Scheduler {
         enterWork(span: settings.workSpanSeconds)
     }
 
+    /// 把当前这一轮清空，从完整工时重新开始。
+    ///
+    /// 和「跳过休息」不同：跳过只影响这一次休息，槽位计数照旧；重置是把计数一起归零，
+    /// 相当于「从现在起重新算一轮」。用户手动休息过、或者改完设置想让新时长立刻生效时用它。
+    /// 与 Windows 版的 `BreakPlanner.ResetCycle()` 逐条对齐。
+    func resetCycle() {
+        breakNumber = 0
+        pausedAt = nil
+        enterWork(span: settings.workSpanSeconds)
+    }
+
     func togglePause() {
         switch state {
         case .working(let paused):

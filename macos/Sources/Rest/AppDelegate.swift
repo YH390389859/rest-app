@@ -12,9 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scheduler = Scheduler(settings: settings)
         coordinator = BreakCoordinator(settings: settings, scheduler: scheduler)
 
-        settingsWindow = SettingsWindowController(settings: settings, onPreview: { [weak self] in
-            self?.coordinator.previewBreak()
-        })
+        settingsWindow = SettingsWindowController(
+            settings: settings,
+            onPreview: { [weak self] in self?.coordinator.previewBreak() },
+            onReset: { [weak self] in self?.coordinator.resetCycle() }
+        )
 
         statusBar = StatusBarController(
             scheduler: scheduler,
@@ -24,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 breakNow: { [weak self] in self?.scheduler.startBreakNow() },
                 skipBreak: { [weak self] in self?.coordinator.skipCurrentBreak() },
                 previewBreak: { [weak self] in self?.coordinator.previewBreak() },
+                reset: { [weak self] in self?.coordinator.resetCycle() },
                 settings: { [weak self] in self?.settingsWindow?.show() },
                 quit: { NSApp.terminate(nil) }
             )

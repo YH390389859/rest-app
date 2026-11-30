@@ -98,6 +98,8 @@ runner 用的是 `macos-26-intel` 而不是 `macos-latest`：后者现在是 mac
 - 跳过休息不占槽位；延后休息会把这一种休息的槽位还回去，N 分钟后再来同一种。
 - 只开小憩或只开休息时退化成纯时间间隔：只开休息的话，一段工作就直接等于一个完整周期。
 - 「严格模式」按类型分别生效，打开后对应类型的跳过 / 延后按钮和菜单项都会被禁用。
+- 设置里的数值框可以直接打字（回车 / 失焦提交、Esc 还原、↑↓ 步进），不用点 +/− 点到手酸。
+- 菜单栏和设置页的「重新计时」把当前这一轮清空、槽位计数归零，从完整工时重来——它不算「跳过」，严格模式下也能用。
 
 ## 图标
 
@@ -241,6 +243,7 @@ Sources/Rest/
   BreakCoordinator.swift      把上面这些串起来
   StatusBarController.swift   菜单栏图标与菜单
   SettingsView.swift          设置窗口
+  NumberField.swift           可打字的数值框（步进 + 直接输入）
   DebugRender.swift           离屏渲染调试
 
 tools/

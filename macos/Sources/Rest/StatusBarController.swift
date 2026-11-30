@@ -7,6 +7,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         var breakNow: () -> Void
         var skipBreak: () -> Void
         var previewBreak: () -> Void
+        var reset: () -> Void
         var settings: () -> Void
         var quit: () -> Void
     }
@@ -69,6 +70,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(makeItem("立即休息", #selector(breakNow)))
         menu.addItem(makeItem("预览休息界面", #selector(previewBreak)))
+        menu.addItem(makeItem("重新计时", #selector(resetCycle)))
         menu.addItem(.separator())
         menu.addItem(makeItem("设置…", #selector(openSettings), ","))
         menu.addItem(makeItem("退出 Rest", #selector(quit), "q"))
@@ -110,6 +112,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     @objc private func breakNow() { actions.breakNow() }
     @objc private func skipBreakKey() { actions.skipBreak() }
     @objc private func previewBreak() { actions.previewBreak() }
+    @objc private func resetCycle() { actions.reset() }
     @objc private func openSettings() { actions.settings() }
     @objc private func quit() { actions.quit() }
 }
