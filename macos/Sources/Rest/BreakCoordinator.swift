@@ -11,6 +11,9 @@ final class BreakCoordinator {
     private let media = MediaController.shared
     private var isPreview = false
 
+    /// 每次休息从候选池里挑一句，回避同类型上一次用过的那条
+    private let prompts = PromptRotator()
+
     /// 当前这轮休息看到的音频源（点击行按钮时按 id 找回来）
     private var sources: [MediaSource] = []
     /// 已被我们暂停、但可能已经从音频列表里消失的应用（保留在界面上，方便手动恢复）
@@ -97,6 +100,7 @@ final class BreakCoordinator {
         NSLog("Rest: 休息开始 \(kind.rawValue) \(Int(duration))s")
 
         vm.kind = kind
+        vm.prompt = prompts.next(for: kind)
         vm.total = duration
         vm.remaining = duration
         vm.mode = .running

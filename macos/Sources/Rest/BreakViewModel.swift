@@ -15,6 +15,10 @@ final class BreakViewModel: ObservableObject {
     @Published var total: TimeInterval = 20
     @Published var mode: Mode = .running
 
+    /// 本次休息的提示语，开始休息时由协调器从候选池里挑一条写进来。
+    /// 为空时退回 `kind.caption`（离屏渲染这类没有协调器的场合）。
+    @Published var prompt: String?
+
     @Published var wallpaper: NSImage?
     @Published var wallpaperCredit: String = ""
 
@@ -55,6 +59,9 @@ final class BreakViewModel: ObservableObject {
         guard total > 0 else { return 0 }
         return min(1, max(0, 1 - remaining / total))
     }
+
+    /// 遮罩上那一行提示：优先用本轮抽到的那句，没有就退回类型的固定文案。
+    var caption: String { prompt ?? kind.caption }
 
     var pausedAudioCount: Int { audioRows.filter(\.paused).count }
 

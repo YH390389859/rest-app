@@ -140,7 +140,7 @@ struct BreakView: View {
             }
             .frame(width: 262, height: 262)
 
-            Text(vm.kind.caption)
+            Text(vm.caption)
                 .font(.system(size: 15))
                 .foregroundStyle(.white.opacity(0.82))
                 .multilineTextAlignment(.center)
