@@ -31,8 +31,23 @@ public sealed class BreakViewModel : INotifyPropertyChanged
         set { if (_kind == value) return; _kind = value; Raise(); Raise(nameof(KindTitle)); Raise(nameof(KindCaption)); }
     }
 
+    /// <summary>本次休息的提示语，开始休息时由协调器从候选池里挑一条写进来。
+    /// 为空时退回固定文案（离屏渲染、预览这类没有协调器的场合）。</summary>
+    private string? _prompt;
+    public string? Prompt
+    {
+        get => _prompt;
+        set
+        {
+            if (_prompt == value) return;
+            _prompt = value;
+            Raise();
+            Raise(nameof(KindCaption));
+        }
+    }
+
     public string KindTitle => Kind.Title();
-    public string KindCaption => Kind.Caption();
+    public string KindCaption => string.IsNullOrWhiteSpace(_prompt) ? Kind.Caption() : _prompt;
 
     private TimeSpan _remaining = TimeSpan.FromSeconds(20);
     public TimeSpan Remaining

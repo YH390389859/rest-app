@@ -24,6 +24,9 @@ public sealed class BreakCoordinator : IDisposable
     private readonly BingWallpaperService _wallpapers;
     private readonly bool _verbose = Environment.GetCommandLineArgs().Contains("--verbose");
 
+    /// <summary>每次休息从候选池里挑一句，回避同类型上一次用过的那条。</summary>
+    private readonly PromptRotator _prompts = new();
+
     private bool _isPreview;
     private CancellationTokenSource? _audioCts;
 
@@ -121,6 +124,7 @@ public sealed class BreakCoordinator : IDisposable
         Debug.WriteLine($"Rest: 休息开始 {kind.RawValue()} {duration.TotalSeconds:0}s");
 
         _vm.Kind = kind;
+        _vm.Prompt = _prompts.Next(kind);
         _vm.Total = duration;
         _vm.Remaining = duration;
         _vm.Mode = BreakViewMode.Running;
