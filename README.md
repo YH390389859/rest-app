@@ -106,6 +106,9 @@ CI（`.github/workflows/build.yml`）的三个 job：
 
 推到 `main` 或开 PR 时也会两边都构建（产物作为 artifact 留 30 天），只是不发 Release——这样任何一次改动都能拿到两个平台的包来验，不用先打 tag。
 
+**商店包是另一条线**，CI 不负责：本地 `build.ps1 -Msix` 产出 MSIX，再到 Partner Center 上传、提交认证。同一时间只能有一个进行中的提交，所以新版本要等上一版出结果。逐项填法见
+[windows/packaging/msix/STORE-SUBMISSION.md](windows/packaging/msix/STORE-SUBMISSION.md)。
+
 ## 签名现状
 
 | 平台 | 现在 | 用户侧表现 |
