@@ -17,6 +17,11 @@ namespace Rest.App;
 public partial class App : Application
 {
     private Mutex? _singleInstanceMutex;
+
+    /// <summary>本进程是否真的拿到了单实例锁。第二个实例只拿到句柄、不持有，
+    /// 对它 ReleaseMutex 会抛 ApplicationException。</summary>
+    private bool _ownsSingleInstance;
+
     private DispatcherTimer? _tickTimer;
 
     /// <summary>回写自启真实状态时防止 PropertyChanged 自激。</summary>
@@ -44,6 +49,7 @@ public partial class App : Application
 
         // 多开会出现两个托盘图标、两套计时，体验灾难，所以只允许一个实例
         _singleInstanceMutex = new Mutex(true, @"Local\Rest-SingleInstance", out var isFirst);
+        _ownsSingleInstance = isFirst;
         if (!isFirst)
         {
             ConsoleBridge.Log("Rest 已在运行，本次启动退出");
@@ -295,8 +301,20 @@ public partial class App : Application
         _tickTimer?.Stop();
         _tray?.Dispose();
         _coordinator?.Dispose();
-        _singleInstanceMutex?.ReleaseMutex();
+
+        // 只有真正持有锁的实例才能释放。多开时第二个实例走的是「立即退出」分支，
+        // 它手上的只是句柄；对它 ReleaseMutex 会抛 ApplicationException，
+        // 表现为重复启动时弹一个崩溃框。
+        if (_ownsSingleInstance)
+        {
+            try { _singleInstanceMutex?.ReleaseMutex(); }
+            catch (ApplicationException) { /* 已不再持有，忽略 */ }
+            _ownsSingleInstance = false;
+        }
+
         _singleInstanceMutex?.Dispose();
+        _singleInstanceMutex = null;
+
         ConsoleBridge.Detach();
         base.OnExit(e);
     }
