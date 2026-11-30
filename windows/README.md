@@ -3,8 +3,11 @@
 macOS 版（仓库里的 `macos/` 目录）的 Windows 移植，用 **C# / .NET 8 + WPF** 重写平台层。
 
 核心约束：**节奏模型只有一份语义**。`src/Rest.Core/BreakPlanner.cs` 是
-`../macos/Sources/Rest/Scheduler.swift` 的逐条移植，并由 `tests/Rest.Core.Tests` 里 22 个用例锁住行为；
+`../macos/Sources/Rest/Scheduler.swift` 的逐条移植，并由 `tests/Rest.Core.Tests` 里 28 个用例锁住行为；
 改任何一边都必须同步另一边，否则测试会红。
+
+对外分发走**微软商店**（MSIX，微软重签），GitHub Release 只留免安装的 portable.zip 作兜底；
+安装器已经移除，理由见「为什么不再有安装器」。
 
 ## 为什么不能"直接编译到 Windows"
 
@@ -30,9 +33,6 @@ Swift 那套 UI 和媒体控制层在 Windows 上不存在：
 windows/
 ├── Rest.sln
 ├── build.ps1                      # 对应 macOS 的 build.sh
-├── installer/
-│   ├── Rest.iss                   # Inno Setup 安装器脚本（按用户安装，不弹 UAC）
-│   └── languages/ChineseSimplified.isl   # Inno 官方安装包没带简中，随仓库带一份
 ├── src/
 │   ├── Rest.Core/                 # 纯 .NET，不含任何 Windows API，可在 macOS 上编译+测试
 │   │   ├── BreakPlanner.cs        # ← 移植自 Scheduler.swift（唯一需要逐字对齐的类）
@@ -54,11 +54,7 @@ windows/
 
 ## 构建
 
-要求：Windows 10 1809+ / Windows 11，.NET 8 SDK。打安装器还需要 Inno Setup 6。
-
-```powershell
-winget install JRSoftware.InnoSetup        # 只在要 -Installer 时需要
-```
+要求：Windows 10 1809+ / Windows 11，.NET 8 SDK。
 
 > 装 SDK 时注意：若系统开着 WinINET 代理（`127.0.0.1:7890` 之类），`dotnet-install.ps1`
 > 会走代理并可能长时间卡在下载阶段。用 `curl.exe -L --noproxy '*'` 直接下 zip 再
@@ -68,7 +64,7 @@ winget install JRSoftware.InnoSetup        # 只在要 -Installer 时需要
 cd windows
 .\build.ps1                                    # Debug 构建到 dist/win-x64
 .\build.ps1 -Configuration Release -Test -Zip  # 跑测试 + 出 Release 便携包
-.\build.ps1 -Configuration Release -Zip -Installer   # 再额外打一个安装器
+.\build.ps1 -Configuration Release -Zip -Msix  # 再额外打一个商店用的 msix
 .\build.ps1 -SelfTest                          # 构建后跑一次无界面自检
 ```
 
@@ -77,20 +73,17 @@ cd windows
 | 文件 | 说明 |
 | --- | --- |
 | `dist/win-x64/` | self-contained 发布目录（自带 .NET 运行时，约 70 MB） |
-| `dist/Rest-<版本>-win-x64-portable.zip` | 免安装包，解压即用 |
-| `dist/Rest-<版本>-win-x64-setup.exe` | 安装器，约 51 MB（LZMA2 压缩后） |
-| `dist/unins/uninst-<ver>-<hash>.e32` | 待签名卸载器样本，只在远程签名流程里出现 |
+| `dist/Rest-<版本>-win-x64-portable.zip` | 免安装包，解压即用；GitHub Release 上的 Windows 产物只有这一个 |
+| `dist/Rest-<版本>-x64.msix` | 商店上传包（未签名，认证时由微软重签）；需要 `-Msix`，平时 CI 不产 |
 
-签名相关的几个开关（CI 用，本地一般用不到）：
+签名相关的两个开关（CI 用，本地一般用不到）：
 
 | 开关 | 作用 |
 | --- | --- |
 | `-NoPublish` | 跳过 `dotnet publish`，复用现有 `dist/win-x64`（送签回填后重新打包时用） |
 | `-NoSign` | 跳过本地 `signtool`（签名交给远程服务时用） |
-| `-SignStub` | 只产出待签名卸载器样本就退出；ISCC 这一遍本来就以退出码 2 中止，已归零 |
-| `-SignUninstaller` | 编译安装器时内嵌已签名的卸载器副本（样本没签会直接报错） |
 
-远程签名的完整顺序见下面「签名通道」一节。
+远程签名的顺序见下面「签名通道」一节。
 
 也可以直接用 SDK 命令：
 
@@ -103,24 +96,23 @@ dotnet publish src/Rest.App/Rest.App.csproj -c Release -r win-x64 --self-contain
 （前者纯 .NET，后者只用到 WinRT 投影和 P/Invoke 声明）。`Rest.App` 需要
 `-p:EnableWindowsTargeting=true` 才能在 macOS 上编译，产物可以正常在 Windows 上运行。
 
-## 安装器
+## 为什么不再有安装器
 
-`installer/Rest.iss`（Inno Setup 6）生成 `Rest-<版本>-win-x64-setup.exe`，几个刻意的选择：
+以前有一套 Inno Setup 安装器（`installer/Rest.iss`），1.1.2 之后删掉了。理由：
 
-- **按用户安装**：`PrivilegesRequired=lowest`，装到 `%LOCALAPPDATA%\Programs\Rest`，不弹 UAC，
-  不需要管理员权限。休息提醒是常驻托盘的个人工具，没必要进 `Program Files`。
-- **固定目录 + 固定 AppId**：升级时原地覆盖，「应用和功能」里只有一条卸载项，
-  不会像便携版那样换个解压目录就多出一份互不相认的副本。
-- **不替用户开机自启**：那件事归应用自己的设置项管。
-- **卸载保留设置**：只删安装目录，`%LOCALAPPDATA%\Rest` 下的设置和壁纸缓存留着，
-  重装回来还是原来的节奏。
-- 安装器界面是简体中文（`installer/languages/ChineseSimplified.isl`）。
+- **它和商店版功能完全重叠，却拿不到商店版的签名**。本机（SAC=Enforce）实测：未签名的
+  `setup.exe` 直接报「应用程序控制策略已阻止此文件」，连向导都出不来。拦的是 PE 加载，
+  和有没有安装器无关。
+- 对用户来说那是最差的一条下载路径：先遇 SmartScreen，再安装，然后被系统拦住。
+- 卸载器还得单独签一遍（Inno 的 `unins000.exe` 是复制 setup 再改写出来的，不继承签名），
+  否则开了 SAC 的机器**装得上、卸不掉**。这是一整套只能伺候一个注定被拦的产物的维护成本。
 
-CI 里会对安装器做一次冒烟测试：静默装到临时目录 → 断言 `Rest.exe` / `Rest.Core.dll` / `unins000.exe`
-都在 → 跑一次 `--self-test` → 静默卸载 → 断言目录已清空。只「编译通过」不算数。
+现在 Windows 侧的出口只有两个：**微软商店**（主路径，微软重签）和 **portable.zip**
+（免安装，解压即用，删除目录即卸载）。商店版也可以直接用 winget 装：
 
-> ⚠️ 未签名的 `setup.exe` 同样会被 SAC 拦：本机（SAC=Enforce）实测直接报
-> 「应用程序控制策略已阻止此文件」，连向导都出不来。拦的是 PE 加载，跟有没有安装器无关。
+```powershell
+winget install --id 9MXWWBFL9LW8 --source msstore
+```
 
 ## 在 Windows 上运行的前提：Smart App Control
 
@@ -165,11 +157,8 @@ Win11 的智能应用控制（SAC）在强制模式下只放行两类程序：
 
 ```
 发布主程序（未签名）
-  → 产出待签名卸载器样本（-SignStub，ISCC 这一遍本来就以退出码 2 中止）
-  → Rest.exe + 样本 一起送签 → 回填
-  → 编译安装器（-Installer -SignUninstaller）
-  → 安装器送签 → 回填
-  → 打包便携包 → 断言签名必须 Valid → 安装 / 自检 / 卸载冒烟
+  → Rest.exe 送签 → 回填
+  → 打包便携包 → 断言签名必须 Valid → 解压 + 自检冒烟
 ```
 
 审核通过后要配：
@@ -181,8 +170,10 @@ Win11 的智能应用控制（SAC）在强制模式下只放行两类程序：
 | variable | `SIGNPATH_POLICY_SLUG` | 签名策略 slug，例如 `release-signing` |
 | secret | `SIGNPATH_API_TOKEN` | submitter 角色的 API token |
 
-artifact configuration 用仓库里的 `.signpath/artifact-configurations/`（`app` / `installer`），
+artifact configuration 用仓库里的 `.signpath/artifact-configurations/app.xml`（slug `app`），
 内容还要同步粘到 SignPath 项目里。给审核看的签名策略页是仓库根的 `CODE-SIGNING-POLICY.md`。
+
+> 首次申请已以「公开可见度不足」被拒，四个值目前都没配，CI 里这些步骤整体跳过。
 
 **B. 自己的证书（PFX）**
 
@@ -191,23 +182,8 @@ artifact configuration 用仓库里的 `.signpath/artifact-configurations/`（`a
 | `WINDOWS_SIGN_PFX_BASE64` | 代码签名证书（.pfx）的 base64；为空就跳过签名 |
 | `WINDOWS_SIGN_PFX_PASS` | pfx 密码 |
 
-配了就用 `signtool` 以 SHA256 + DigiCert 时间戳签 `Rest.exe` 和 `setup.exe`，签失败直接让构建红掉，
+配了就用 `signtool` 以 SHA256 + DigiCert 时间戳签 `Rest.exe`，签失败直接让构建红掉，
 不会悄悄发一个没签的包。
-
-### 卸载器：只签 setup.exe 是不够的
-
-Inno 的 `unins000.exe` 是安装时「把 setup 复制一份再改写」生成的，复制品**不继承 setup 的签名**。
-结果是开了 SAC 的机器**装得上、卸不掉**（社区里 Seelen-UI 就栽在这条上）。
-
-`Rest.iss` 里用 `SignedUninstaller`（由 `/DSignUninstaller` 打开）解决，机制是编译两遍：
-
-1. `build.ps1 -SignStub` 第一遍产出 `dist\unins\uninst-<inno版>-<hash>.e32` 后主动中止；
-2. 把这个样本签掉、放回原处（远程签名时 CI 里改名成 `.exe` 送签，回填时改回 `.e32`）；
-3. `-Installer -SignUninstaller` 第二遍把签名内嵌进安装器，装出来的 `unins000.exe` 自带签名。
-
-实测：用测试证书签样本 → 重编译 → 安装后 `unins000.exe` 的签名者就是该证书，同时多出一个
-`unins000.msg`（消息文本必须外置，否则会破坏签名）。样本没签就重编译，会得到明确提示：
-「卸载器样本还没签名，签完放回原处再编译」。
 
 ### 开发自测的临时绕过：用 dotnet 宿主加载
 

@@ -1,12 +1,11 @@
 # MSIX（Microsoft Store 通道）
 
-Windows 上有三条分发通路，这张目录只服务第三条：
+Windows 上有两条分发通路，这张目录只服务第二条：
 
 | 通路 | 产物 | 谁签名 | 适用 |
 |---|---|---|---|
-| 便携 | `Rest-<版本>-win-x64-portable.zip` | 不签 | 不想装东西的用户 |
-| 安装器 | `Rest-<版本>-win-x64-setup.exe` | 自己（SignPath / PFX） | GitHub 分发主路径 |
-| **商店** | `Rest-<版本>-x64.msix` | **微软**（认证通过后重签） | 绕开 Smart App Control |
+| 便携 | `Rest-<版本>-win-x64-portable.zip` | 不签 | 不能装商店版的用户（LTSC / Server / 公司机） |
+| **商店** | `Rest-<版本>-x64.msix` | **微软**（认证通过后重签） | 主路径，绕开 Smart App Control |
 
 选商店路的唯一理由：SAC 强制模式下只放行「微软签名」或「受信任根 CA 签名」的程序，
 而商店包由微软自己重签，不需要你买任何证书。代价是要转成打包应用、过认证。
@@ -64,15 +63,15 @@ Windows 上有三条分发通路，这张目录只服务第三条：
 
 ## 打包身份下行为差异
 
-| 能力 | 未打包（zip / setup） | 打包（msix） |
+| 能力 | 未打包（zip） | 打包（msix） |
 |---|---|---|
 | 开机自启 | `HKCU\...\Run` | `StartupTask` 扩展，需用户确认 |
 | 设置文件 | `%APPDATA%\Rest\settings.json` | 同上路径，但被重定向进包容器 |
-| 卸载 | 卸载器 / 删目录 | 系统「应用和功能」 |
+| 卸载 | 删目录 | 系统「应用和功能」 |
 | 单实例 | 具名互斥体 | 同样可用 |
 
 代码里靠 `PackageIdentity.IsPackaged` 分流，`AutostartService` 两条实现都保留了，
-所以同一份二进制既能进商店，也能继续出便携包和安装器。
+所以同一份二进制既能进商店，也能继续出便携包。
 
 **自启有个硬限制**：`StartupTask` 声明为 `Enabled="false"`，首次由应用调用
 `RequestEnableAsync` 让用户确认；如果用户之后在「任务管理器 → 启动」里禁用了它，

@@ -10,10 +10,11 @@ RFC 3161 时间戳：
 
 | 产物 | 平台 | 说明 |
 |---|---|---|
-| `Rest-<version>-win-x64-setup.exe` | Windows | Inno Setup 安装器 |
-| 安装器内的 `Rest.exe` | Windows | 主程序，先于安装器单独签名再打包 |
-| `unins000.exe` | Windows | 卸载器，由安装器内嵌已签名副本生成 |
+| `Rest.exe` | Windows | 主程序，签完再打进免安装包 `portable.zip` |
 | `Rest.app`（含 `Rest` 可执行文件） | macOS | 本地固定证书签名，见 `macos/tools/make-signing-cert.sh` |
+
+Windows 的对外分发主路径是**微软商店**：MSIX 由微软在认证通过后用自己的证书重签，
+不经过本策略。这里的签名只针对 GitHub Release 上的免安装包。
 
 不签名：`*.dll`、`*.json`、壁纸缓存等数据文件；macOS 的 `.dmg` / `.zip` 容器
 本身不含签名（对内层 `.app` 签名）。
@@ -30,15 +31,13 @@ RFC 3161 时间戳：
   不接受自托管 runner 或本地构建的二进制送签。
 - 送签的二进制必须来自本仓库对应 tag 的提交，版本号取自仓库根 `VERSION`，
   CI 会校验 tag 与 `VERSION` 一致。
-- 每次发版都会跑 `windows/tests/Rest.Core.Tests`（节奏模型 22 个用例）与
+- 每次发版都会跑 `windows/tests/Rest.Core.Tests`（节奏模型与提示语轮换共 28 个用例）与
   `Rest.exe --self-test`，测试不通过则不进入签名环节。
 
 ## 产物校验
 
 - 用户可用 `Get-AuthenticodeSignature .\Rest.exe` 查看签名状态与签名者。
-- 每个版本的 `Rest.exe` 文件版本号必须等于 `VERSION`，CI 中对安装器与主程序
-  都做了断言。
-- 已签名的安装器在安装后写入的卸载器同样带签名，避免"能装不能卸"。
+- 每个版本的 `Rest.exe` 文件版本号必须等于 `VERSION`，CI 里对此做了断言。
 
 ## 变更
 

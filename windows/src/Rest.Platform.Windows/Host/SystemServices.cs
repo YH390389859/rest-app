@@ -37,7 +37,7 @@ public static class IdleMonitor
 
 /// <summary>
 /// 开机自启。两种身份两套机制，判断错一次就是静默失效：
-///   * 未打包（GitHub 便携包 / Inno 安装）→ HKCU\...\Run，不需要管理员权限
+///   * 未打包（GitHub 便携包）→ HKCU\...\Run，不需要管理员权限
 ///   * 打包（MSIX / 应用商店）→ <c>StartupTask</c> 声明式启动任务。
 ///     打包进程写 Run 键会被重定向进包容器，重启后不会执行，所以不能沿用注册表。
 /// </summary>

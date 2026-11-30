@@ -21,7 +21,11 @@
 
 > <https://apps.microsoft.com/detail/9MXWWBFL9LW8>
 
-商店包由微软在认证通过后重新签名，安装时不会弹 SmartScreen，开了智能应用控制（SAC）的机器也能正常跑，更新随商店自动推送。
+商店包由微软在认证通过后重新签名，安装时不会弹 SmartScreen，开了智能应用控制（SAC）的机器也能正常跑，更新随商店自动推送。也可以用 winget 装：
+
+```powershell
+winget install --id 9MXWWBFL9LW8 --source msstore
+```
 
 ### macOS，以及 Windows 的免安装版
 
@@ -32,15 +36,14 @@
 | macOS | `Rest-<版本>.dmg` | 拖进「应用程序」即可 |
 | macOS | `Rest-<版本>.zip` | 便携包 |
 | Windows | `Rest-<版本>-win-x64-portable.zip` | 免安装，解压即用；**未签名** |
-| Windows | `Rest-<版本>-win-x64-setup.exe` | 安装器，按用户安装、不弹 UAC；**未签名** |
 
 要求：macOS 14+；商店版 Windows 10 2004（19041）+ / 11（x64），GitHub 的免安装包 Windows 10 1809+。
 
 > **macOS** 目前是自签名证书，第一次打开要在「隐私与安全性」里点「仍要打开」。
 >
 > **Windows 的 GitHub 包未签名**：会弹 SmartScreen（点「更多信息 → 仍要运行」），
-> 开了智能应用控制（SAC）的 Win11 会直接拦掉，连安装器也一样。
-> 这就是为什么 Windows 侧推荐走商店——见下面「签名现状」。
+> 开了智能应用控制（SAC）的 Win11 会直接拦掉。
+> 这就是为什么 Windows 侧推荐走商店——见下面「签名现状」。Windows 已经不再提供 `setup.exe` 安装器。
 
 ## 仓库结构
 
@@ -63,8 +66,8 @@ rest-app/
 │   ├── src/Rest.Platform.Windows/  # SMTC / 音频会话 / 壁纸 / 系统集成
 │   ├── src/Rest.App/           # WPF 界面
 │   ├── tests/Rest.Core.Tests/  # 28 个单元测试（节奏模型 + 提示语轮换）
-│   ├── installer/Rest.iss      # Inno Setup 安装器
-│   ├── build.ps1               # 编译 + 测试 + 便携包 + 安装器（含两遍签名流程）
+│   ├── packaging/msix/         # 商店包（AppxManifest、打包脚本、提交说明）
+│   ├── build.ps1               # 编译 + 测试 + 便携包 + 可选 msix
 │   └── README.md               # Windows 侧技术细节
 ├── .signpath/                  # 远程签名用的 artifact configuration
 └── .github/workflows/build.yml # 一条流水线出两个平台的包
@@ -83,11 +86,11 @@ macOS（在 `macos/` 下）：
 UNIVERSAL=1 ./build.sh release      # 通用二进制（arm64 + x86_64）
 ```
 
-Windows（在 `windows/` 下，需要 .NET 8 SDK；打安装器还要 Inno Setup 6）：
+Windows（在 `windows/` 下，需要 .NET 8 SDK）：
 
 ```powershell
-winget install JRSoftware.InnoSetup
-.\build.ps1 -Configuration Release -Test -Zip -Installer
+.\build.ps1 -Configuration Release -Test -Zip         # 便携包
+.\build.ps1 -Configuration Release -Test -Zip -Msix   # 顺带打商店包
 ```
 
 版本号不用手改代码：两个脚本默认读仓库根的 `VERSION`，也可以临时用 `VERSION=v1.2.3 ./build.sh` 或 `-Version 1.2.3` 覆盖。
@@ -102,7 +105,7 @@ CI（`.github/workflows/build.yml`）的三个 job：
 
 - `version`：读 `VERSION`，**断言 tag 名与它一致**，不一致直接失败；
 - `macos` / `windows`：并行构建，各自上传 artifact；
-- `release`：只在 tag 上跑，等两个平台都成功，才把 4 个包挂到同一个 Release。
+- `release`：只在 tag 上跑，等两个平台都成功，才把 3 个包挂到同一个 Release。
 
 推到 `main` 或开 PR 时也会两边都构建（产物作为 artifact 留 30 天），只是不发 Release——这样任何一次改动都能拿到两个平台的包来验，不用先打 tag。
 
@@ -115,18 +118,18 @@ CI（`.github/workflows/build.yml`）的三个 job：
 | --- | --- | --- |
 | macOS | 本地自签名证书（CI 用 `SIGNING_P12` secret，没有则 ad-hoc） | 首次打开需在「隐私与安全性」放行；TCC 授权不再随编译失效 |
 | Windows（商店） | **微软商店分发，MSIX 由微软在认证通过后重新签名** | 无任何提示，随商店自动更新 |
-| Windows（GitHub 包） | 未签名 | SmartScreen 提示；SAC 开启时直接拦截，安装器也一样 |
+| Windows（GitHub 包） | 未签名 | SmartScreen 提示；SAC 开启时直接拦截 |
 
-SAC（智能应用控制）拦的是 PE 镜像加载，和有没有安装器无关：实测在 SAC=Enforce 的机器上运行未签名的
-`setup.exe` 会直接报「应用程序控制策略已阻止此文件」。所以「做个安装器」只解决了安装体验，没解决拦截。
+SAC（智能应用控制）拦的是 PE 镜像加载，靠证书解决：本机（SAC=Enforce）实测，未签名的
+`setup.exe` 直接报「应用程序控制策略已阻止此文件」——所以 Windows 侧干脆删掉了安装器，
+只保留商店和免安装包两个出口。
 
-结论是绕开证书——走**微软商店**，包由微软重签。这条路已经走通：个人开发者账号零注册费，提交 MSIX
+结论是走**微软商店**，包由微软重签。这条路已经走通：个人开发者账号零注册费，提交 MSIX
 后微软用自己的证书签名，SAC 对商店分发的应用放行。代价是应用要转成打包身份（自启改 `StartupTask`）、
 过认证，改版也要重新审核。打包脚本见 [windows/packaging/msix](windows/packaging/msix/README.md)。
 
 SignPath Foundation 的免费签名申请过一次，被以「公开可见度不足」为由拒绝（该项目 0 star），
-等仓库有真实用户量后可以再交一次；「卸载器同样要签，否则能装不能卸」这条坑见
-[windows/README.md](windows/README.md#签名通道)。
+等仓库有真实用户量后可以再交一次。
 
 签名策略（提供给签名服务的说明）：[CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md)。
 隐私政策（应用不收集任何数据）：[PRIVACY.md](PRIVACY.md)。
