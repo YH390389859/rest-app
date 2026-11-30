@@ -83,6 +83,19 @@ public sealed class BreakPlanner
         EnterWork(_settings.WorkSpan);
     }
 
+    /// <summary>
+    /// 把当前这一轮清空，从完整工时重新开始。
+    ///
+    /// 和「跳过休息」不同：跳过只影响这一次休息，槽位计数照旧；重置是把计数一起归零，
+    /// 相当于「从现在起重新算一轮」。用户手动休息过、或者改完设置想让新时长立刻生效时用它。
+    /// </summary>
+    public void ResetCycle()
+    {
+        _breakNumber = 0;
+        _pausedAt = null;
+        EnterWork(_settings.WorkSpan);
+    }
+
     public void TogglePause()
     {
         switch (State.Phase)

@@ -25,6 +25,9 @@ public partial class SettingsView : UserControl
     /// <summary>点「预览休息界面」时由外部挂上（跳到遮罩试看，不写入设置）。</summary>
     public Action? PreviewRequested { get; set; }
 
+    /// <summary>点「重新计时」时由外部挂上（清零当前这一轮，从头开始）。</summary>
+    public Action? ResetRequested { get; set; }
+
     public SettingsView()
     {
         InitializeComponent();
@@ -63,6 +66,8 @@ public partial class SettingsView : UserControl
     }
 
     private void OnPreviewClick(object sender, RoutedEventArgs e) => PreviewRequested?.Invoke();
+
+    private void OnResetClick(object sender, RoutedEventArgs e) => ResetRequested?.Invoke();
 
     private void OnOpenDataFolderClick(object sender, RoutedEventArgs e)
     {

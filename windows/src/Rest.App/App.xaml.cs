@@ -109,13 +109,14 @@ public partial class App : Application
         }
 
         // 正常模式：托盘 + 设置窗口 + 计时
-        _settingsWindow = new Views.SettingsWindow(_settings, _coordinator.PreviewBreak);
+        _settingsWindow = new Views.SettingsWindow(_settings, _coordinator.PreviewBreak, _coordinator.ResetCycle);
 
         _tray = new TrayIconHost(_planner, _settings, new TrayIconHost.Actions(
             Toggle: () => _planner.TogglePause(),
             BreakNow: () => _planner.StartBreakNow(),
             SkipBreak: _coordinator.SkipCurrentBreak,
             Preview: _coordinator.PreviewBreak,
+            Reset: _coordinator.ResetCycle,
             Settings: () => _settingsWindow.ShowAndActivate(),
             Quit: Quit));
 

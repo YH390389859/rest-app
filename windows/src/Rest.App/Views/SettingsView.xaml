@@ -286,6 +286,9 @@
             <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
                 <Button Content="预览休息界面" Click="OnPreviewClick" Padding="16,8"
                         Background="White" BorderBrush="#D8D8DE" BorderThickness="1" Cursor="Hand" />
+                <Button Content="重新计时" Click="OnResetClick" Padding="16,8" Margin="10,0,0,0"
+                        Background="White" BorderBrush="#D8D8DE" BorderThickness="1" Cursor="Hand"
+                        ToolTip="把这一轮清零，从现在重新开始计时" />
                 <Button Content="打开数据目录" Click="OnOpenDataFolderClick" Padding="16,8" Margin="10,0,0,0"
                         Background="White" BorderBrush="#D8D8DE" BorderThickness="1" Cursor="Hand" />
             </StackPanel>

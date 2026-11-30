@@ -13,7 +13,7 @@ public sealed class SettingsWindow : Window
     private readonly SettingsView _view;
     private bool _allowClose;
 
-    public SettingsWindow(RestSettings settings, Action onPreview)
+    public SettingsWindow(RestSettings settings, Action onPreview, Action onReset)
     {
         Title = "Rest 设置";
         Width = 580;
@@ -28,6 +28,7 @@ public sealed class SettingsWindow : Window
         {
             DataContext = settings,
             PreviewRequested = onPreview,
+            ResetRequested = onReset,
         };
         Content = _view;
 

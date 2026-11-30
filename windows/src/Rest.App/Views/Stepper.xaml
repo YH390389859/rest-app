@@ -37,13 +37,31 @@
 
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <Button Style="{StaticResource StepButton}" Content="−" Click="OnMinusClick" />
-        <TextBlock x:Name="ValueText"
-                   MinWidth="34"
-                   Margin="8,0"
+
+        <!-- 数值可以直接敲：变化幅度大的时候（比如 20 秒改到 300 秒）按 + 会点到手酸 -->
+        <Border Background="#F7F7FA" BorderBrush="#E1E1E6" BorderThickness="1"
+                CornerRadius="6" Margin="8,0" Padding="5,0" Height="24"
+                VerticalAlignment="Center">
+            <TextBox x:Name="ValueBox"
+                     MinWidth="30"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     VerticalContentAlignment="Center"
+                     TextAlignment="Center"
+                     FontSize="12.5"
+                     Foreground="#1D1D1F"
+                     Padding="0"
+                     KeyDown="OnValueKeyDown"
+                     GotKeyboardFocus="OnValueGotFocus"
+                     LostFocus="OnValueLostFocus" />
+        </Border>
+
+        <TextBlock x:Name="SuffixText"
+                   Margin="0,0,8,0"
                    VerticalAlignment="Center"
-                   TextAlignment="Center"
-                   FontSize="12.5"
-                   Foreground="#1D1D1F" />
+                   FontSize="11.5"
+                   Foreground="#8A8A8E" />
+
         <Button Style="{StaticResource StepButton}" Content="+" Click="OnPlusClick" />
     </StackPanel>
 </UserControl>

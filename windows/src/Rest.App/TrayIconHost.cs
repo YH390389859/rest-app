@@ -18,6 +18,7 @@ public sealed class TrayIconHost : IDisposable
         Action BreakNow,
         Action SkipBreak,
         Action Preview,
+        Action Reset,
         Action Settings,
         Action Quit);
 
@@ -117,6 +118,7 @@ public sealed class TrayIconHost : IDisposable
 
         _menu.Items.Add(Item("立即休息", _actions.BreakNow));
         _menu.Items.Add(Item("预览休息界面", _actions.Preview));
+        _menu.Items.Add(Item("重新计时", _actions.Reset));
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add(Item("设置…", _actions.Settings));
         _menu.Items.Add(Item("退出 Rest", _actions.Quit));
