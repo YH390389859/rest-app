@@ -11,8 +11,8 @@ param(
     [string]$OutFile   = (Join-Path $PSScriptRoot '..\..\dist\Rest.msix'),
     [string]$StagingDir = (Join-Path $PSScriptRoot '..\..\dist\msix-stage'),
 
-    # 1.1.2 -> 1.1.2.0 (MSIX wants four numeric parts)
-    [string]$Version = '1.1.2',
+    # 1.1.3 -> 1.1.3.0 (MSIX wants four numeric parts)
+    [string]$Version = '1.1.3',
 
     # Real values come from Partner Center > Product identity and live in
     # store-identity.json, so switching account means editing one JSON file.
