@@ -50,7 +50,8 @@ struct NumberField: View {
                         // 焦点刚落过去时 first responder 可能还没切完，推迟一拍再发。
                         DispatchQueue.main.async {
                             MainActor.assumeIsolated {
-                                NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+                                // sendAction 返回 Bool，这里只是发个动作，返回值丢掉
+                                _ = NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
                             }
                         }
                     } else {

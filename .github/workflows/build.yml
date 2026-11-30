@@ -110,13 +110,16 @@ jobs:
           ./build.sh release 2>&1 | tee "$RUNNER_TEMP/macos-build.log"
 
       # 失败时把日志尾部打成 annotation：Actions 的原始日志要登录才能下，
-      # annotation 通过 check-runs API 就能读到，远程排查时少绕一圈
+      # annotation 通过 check-runs API 就能读到，远程排查时少绕一圈。
+      # 优先挑真正的编译错误行——只 tail 尾部会挑到一堆 swift-frontend 命令行。
       - name: 构建失败原因
         if: failure()
         run: |
           LOG="$RUNNER_TEMP/macos-build.log"
           [ -f "$LOG" ] || { echo "::error::构建脚本没有产生日志"; exit 0; }
-          tail -n 8 "$LOG" | while IFS= read -r line; do
+          ERRS="$(grep -a "error:" "$LOG" | grep -v "::error::" | head -n 10 || true)"
+          if [[ -z "$ERRS" ]]; then ERRS="$(tail -n 8 "$LOG")"; fi
+          echo "$ERRS" | while IFS= read -r line; do
             line="${line//\%/%25}"; line="${line//$'\r'/}"
             echo "::error::$line"
           done
