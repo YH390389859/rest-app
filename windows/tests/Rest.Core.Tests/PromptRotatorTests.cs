@@ -70,4 +70,22 @@ public sealed class PromptRotatorTests
             Assert.All(pool, text => Assert.False(string.IsNullOrWhiteSpace(text)));
         }
     }
+
+    [Fact]
+    public void 每条都是一句话放得下两行()
+    {
+        // 遮罩上的文案区 MaxWidth 460、字号 15，四十个字以内才不会溢成三行以上。
+        // 这条守的是「别把整套动作清单塞进一句提示」。
+        foreach (var (kind, pool) in new[]
+                 {
+                     (BreakKind.Micro, BreakPrompts.Micro),
+                     (BreakKind.Long, BreakPrompts.Long),
+                 })
+        {
+            foreach (var text in pool)
+            {
+                Assert.True(text.Length <= 40, $"{kind} 的这条太长（{text.Length} 字）：{text}");
+            }
+        }
+    }
 }
